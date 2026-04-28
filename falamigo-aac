@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1565C0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Falamigo AAC</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; 
+            background: #E3F2FD; 
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+        .header { 
+            background: linear-gradient(135deg, #1565C0, #1976D2);
+            color: white; 
+            padding: 15px; 
+            text-align: center;
+            position: sticky; 
+            top: 0; 
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .header h2 { font-size: 22px; margin-bottom: 3px; }
+        .header p { font-size: 11px; opacity: 0.9; }
+        .display { 
+            background: #1976D2; 
+            color: white; 
+            padding: 20px;
+            font-size: 20px; 
+            font-weight: bold; 
+            text-align: center;
+            min-height: 80px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            flex-wrap: wrap;
+            word-break: break-word;
+            transition: background 0.3s;
+        }
+        .display.flash { background: #FF9800 !important; }
+        .display.speak { background: #4CAF50 !important; }
+        .display.sos { background: #D32F2F !important; animation: pulse 1s infinite; }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        .controls { 
+            display: flex; 
+            gap: 5px; 
+            padding: 10px;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .btn { 
+            border: none; 
+            padding: 15px; 
+            border-radius: 8px;
+            font-weight: bold; 
+            font-size: 14px; 
+            cursor: pointer;
+            transition: all 0.15s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+        }
+        .btn:active { 
+            transform: scale(0.95); 
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .btn-speak { background: #4CAF50; color: white; flex: 2; font-size: 16px; }
+        .btn-undo { background: #FF9800; color: white; flex: 1; }
+        .btn-clear { background: #F44336; color: white; flex: 1; }
+        .btn-mode { background: #9C27B0; color: white; flex: 1; font-size: 12px; }
+        .btn-sos { 
+            background: #D32F2F; 
+            color: white; 
+            flex: 1; 
+            font-size: 14px;
+            animation: blink 2s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+        .content { padding: 10px; padding-bottom: 30px; }
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px; 
+        }
+        .grid-simple { grid-template-columns: 1fr; }
+        .cat-btn { 
+            padding: 20px 10px; 
+            border: none; 
+            border-radius: 12px;
+            color: white; 
+            font-weight: bold; 
+            font-size: 16px;
+            cursor: pointer; 
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+            transition: all 0.2s;
+        }
+        .cat-btn:active { transform: translateY(2px); box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+        .word-btn {
+            padding: 14px 8px; 
+            border: none; 
+            border-radius: 8px;
+            color: white; 
+            font-weight: bold; 
+            font-size: 13px;
+            cursor: pointer;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+            transition: all 0.15s;
+        }
+        .word-btn:active { transform: scale(0.95); }
+        .section-title {
+            color: #1565C0; 
+            font-weight: bold; 
+            padding: 12px;
+            background: #F5F5F5; 
+            margin: 8px 0; 
+            border-radius: 8px;
+            font-size: 15px;
+            border-left: 4px solid #1565C0;
+        }
+        .back-btn {
+            background: #555; 
+            color: white; 
+            padding: 14px;
+            border: none; 
+            width: 100%; 
+            font-weight: bold;
+            font-size: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+        }
+        .back-btn:active { background: #333; }
+        .category-header {
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .info-box {
+            background: #E8F5E9;
+            color: #2E7D32;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: center;
+            margin-top: 10px;
+        }
+        .sound-test {
+            background: #FFF3E0;
+            color: #E65100;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            margin: 10px;
+            border: 2px dashed #FF9800;
+        }
+        .sound-test button {
+            background: #FF9800;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+        /* SOS Modal */
+        .sos-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .sos-box {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .sos-icon {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+        .sos-title {
+            color: #D32F2F;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .sos-text {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        .sos-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sos-btn-call {
+            background: #4CAF50;
+            color: white;
+        }
+        .sos-btn-call:active { background: #388E3C; }
+        .sos-btn-speak {
+            background: #2196F3;
+            color: white;
+        }
+        .sos-btn-speak:active { background: #1976D2; }
+        .sos-btn-cancel {
+            background: #9E9E9E;
+            color: white;
+        }
+        .sos-btn-cancel:active { background: #757575; }
+        /* Config Modal */
+        .config-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .config-box {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        .config-title {
+            color: #1565C0;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .config-field {
+            margin-bottom: 15px;
+        }
+        .config-field label {
+            display: block;
+            color: #555;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .config-field input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        .config-field input:focus {
+            outline: none;
+            border-color: #2196F3;
+        }
+        .config-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .config-btn-save {
+            background: #4CAF50;
+            color: white;
+        }
+        .config-btn-save:active { background: #388E3C; }
+        .config-btn-cancel {
+            background: #9E9E9E;
+            color: white;
+        }
+        .config-btn-cancel:active { background: #757575; }
+        .settings-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #607D8B;
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 500;
+        }
+        .settings-btn:active { background: #455A64; }
+        @media (max-width: 350px) {
+            .grid { grid-template-columns: 1fr; }
+            .cat-btn { font-size: 14px; min-height: 60px; }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="header">
+        <h2>🗣️ FALAMIGO v2.5</h2>
+        <p>Comunicador AAC</p>
+    </div>
+
+    <div class="display" id="display">Toque nas frases...</div>
+
+    <div class="controls">
+        <button class="btn btn-speak" onclick="speakAll()">🔊 FALAR</button>
+        <button class="btn btn-undo" onclick="undo()">↩️</button>
+        <button class="btn btn-clear" onclick="clearAll()">❌</button>
+        <button class="btn btn-sos" onclick="showSOS()">🚨 SOS</button>
+    </div>
+
+    <!-- ATIVAÇÃO DE SOM -->
+    <div class="sound-test" id="soundActivator">
+        🔊 <b>Ativar som do app</b><br>
+        <small>Toque no botão abaixo para liberar o áudio</small><br>
+        <button onclick="activateSound()">▶️ ATIVAR SOM</button>
+    </div>
+
+    <div class="content" id="content"></div>
+
+    <!-- BOTÃO CONFIGURAÇÕES -->
+    <button class="settings-btn" onclick="showConfig()" title="Configurações">⚙️</button>
+
+    <!-- MODAL SOS -->
+    <div class="sos-modal" id="sosModal">
+        <div class="sos-box">
+            <div class="sos-icon">🚨</div>
+            <div class="sos-title">EMERGÊNCIA SOS</div>
+            <div class="sos-text" id="sosText">
+                Meu nome é <b id="sosNome">_____</b>.<br>
+                Preciso de ajuda!<br>
+                Por favor, ligue para os meus pais:
+            </div>
+            <button class="sos-btn sos-btn-speak" onclick="speakSOS()">
+                🔊 FALAR EM VOZ ALTA
+            </button>
+            <button class="sos-btn sos-btn-call" onclick="callPais()">
+                📞 LIGAR PARA OS PAIS
+            </button>
+            <button class="sos-btn sos-btn-call" onclick="callMae()" id="btnMae" style="display:none;">
+                📞 LIGAR PARA MÃE
+            </button>
+            <button class="sos-btn sos-btn-call" onclick="callPai()" id="btnPai" style="display:none;">
+                📞 LIGAR PARA PAI
+            </button>
+            <button class="sos-btn sos-btn-cancel" onclick="closeSOS()">
+                ✕ FECHAR
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIGURAÇÕES -->
+    <div class="config-modal" id="configModal">
+        <div class="config-box">
+            <div class="config-title">⚙️ Configurações</div>
+
+            <div class="config-field">
+                <label>👤 Nome do usuário:</label>
+                <input type="text" id="cfgNome" placeholder="Ex: João" maxlength="30">
+            </div>
+
+            <div class="config-field">
+                <label>👩 Telefone da Mãe:</label>
+                <input type="tel" id="cfgMae" placeholder="Ex: 11999998888" maxlength="15">
+            </div>
+
+            <div class="config-field">
+                <label>👨 Telefone do Pai:</label>
+                <input type="tel" id="cfgPai" placeholder="Ex: 11999997777" maxlength="15">
+            </div>
+
+            <div class="config-field">
+                <label>📞 Telefone de emergência (opcional):</label>
+                <input type="tel" id="cfgEmergencia" placeholder="Ex: 192 (SAMU)" maxlength="15">
+            </div>
+
+            <button class="config-btn config-btn-save" onclick="saveConfig()">
+                💾 SALVAR
+            </button>
+            <button class="config-btn config-btn-cancel" onclick="closeConfig()">
+                ✕ CANCELAR
+            </button>
+        </div>
+    </div>
+
+<script>
+// ============ CONFIGURAÇÕES ============
+let config = {
+    nome: '',
+    telefoneMae: '',
+    telefonePai: '',
+    telefoneEmergencia: '192'
+};
+
+// Carrega configurações salvas
+function loadConfig() {
+    const saved = localStorage.getItem('falamigo_config');
+    if (saved) {
+        config = JSON.parse(saved);
+    }
+    updateSOSDisplay();
+}
+
+// Salva configurações
+function saveConfig() {
+    config.nome = document.getElementById('cfgNome').value.trim();
+    config.telefoneMae = document.getElementById('cfgMae').value.trim().replace(/\D/g, '');
+    config.telefonePai = document.getElementById('cfgPai').value.trim().replace(/\D/g, '');
+    config.telefoneEmergencia = document.getElementById('cfgEmergencia').value.trim() || '192';
+
+    localStorage.setItem('falamigo_config', JSON.stringify(config));
+    updateSOSDisplay();
+    closeConfig();
+
+    flashDisplay('✅ Configurações salvas!', 'speak');
+    speak('Configurações salvas com sucesso!');
+}
+
+// Atualiza display do SOS
+function updateSOSDisplay() {
+    const nomeEl = document.getElementById('sosNome');
+    const btnMae = document.getElementById('btnMae');
+    const btnPai = document.getElementById('btnPai');
+
+    nomeEl.textContent = config.nome || '_____';
+
+    // Mostra/esconde botões de ligação conforme telefones salvos
+    btnMae.style.display = config.telefoneMae ? 'block' : 'none';
+    btnPai.style.display = config.telefonePai ? 'block' : 'none';
+}
+
+// ============ MODAIS ============
+function showSOS() {
+    if (!audioActivated) {
+        document.getElementById('soundActivator').style.display = 'block';
+        flashDisplay('🔊 Toque em ATIVAR SOM primeiro', 'flash');
+        return;
+    }
+    document.getElementById('sosModal').style.display = 'flex';
+    speakSOS();
+}
+
+function closeSOS() {
+    document.getElementById('sosModal').style.display = 'none';
+    synth.cancel();
+}
+
+function showConfig() {
+    document.getElementById('cfgNome').value = config.nome;
+    document.getElementById('cfgMae').value = config.telefoneMae;
+    document.getElementById('cfgPai').value = config.telefonePai;
+    document.getElementById('cfgEmergencia').value = config.telefoneEmergencia;
+    document.getElementById('configModal').style.display = 'flex';
+}
+
+function closeConfig() {
+    document.getElementById('configModal').style.display = 'none';
+}
+
+// ============ AÇÕES SOS ============
+function speakSOS() {
+    const nome = config.nome || 'eu';
+    const texto = `Emergência! Meu nome é ${nome}. Preciso de ajuda! Por favor, ligue para os meus pais!`;
+
+    document.getElementById('display').className = 'display sos';
+    document.getElementById('display').textContent = '🚨 ' + texto;
+
+    speak(texto);
+
+    // Repete 3x para garantir
+    setTimeout(() => speak(texto), 4000);
+    setTimeout(() => speak(texto), 8000);
+}
+
+function callPais() {
+    let numeros = [];
+    if (config.telefoneMae) numeros.push(config.telefoneMae);
+    if (config.telefonePai) numeros.push(config.telefonePai);
+
+    if (numeros.length === 0) {
+        alert('Configure os telefones dos pais nas configurações (⚙️) primeiro!');
+        return;
+    }
+
+    // Liga para o primeiro número
+    window.location.href = 'tel:' + numeros[0];
+}
+
+function callMae() {
+    if (config.telefoneMae) {
+        window.location.href = 'tel:' + config.telefoneMae;
+    }
+}
+
+function callPai() {
+    if (config.telefonePai) {
+        window.location.href = 'tel:' + config.telefonePai;
+    }
+}
+
+// ============ CONFIGURAÇÃO DE ÁUDIO ============
+let phrase = [];
+let simpleMode = false;
+let currentScreen = 'main';
+let audioActivated = false;
+let synth = null;
+
+function initSynth() {
+    if (!synth) {
+        synth = window.speechSynthesis;
+    }
+    return synth;
+}
+
+function activateSound() {
+    initSynth();
+    synth.cancel();
+
+    const testUtter = new SpeechSynthesisUtterance('.');
+    testUtter.volume = 0;
+    synth.speak(testUtter);
+
+    setTimeout(() => {
+        audioActivated = true;
+        document.getElementById('soundActivator').style.display = 'none';
+        speak('Som ativado! Falamigo pronto.');
+        showMain();
+    }, 200);
+}
+
+// ============ TTS ============
+function speak(text) {
+    if (!text) return;
+    if (!audioActivated) {
+        document.getElementById('soundActivator').style.display = 'block';
+        return;
+    }
+
+    const s = initSynth();
+    s.cancel();
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'pt-BR';
+    utter.rate = 0.85;
+    utter.pitch = 1.0;
+    utter.volume = 1.0;
+
+    s.speak(utter);
+}
+
+// ============ DISPLAY ============
+function updateDisplay() {
+    const d = document.getElementById('display');
+    if (!phrase.length) {
+        d.textContent = '🎯 Toque nas frases...';
+        d.className = 'display';
+    } else {
+        const recent = phrase.slice(-3);
+        let txt = recent.join(' ➜ ');
+        if (phrase.length > 3) {
+            txt = `... +${phrase.length - 3} mais ➜ ` + txt;
+        }
+        d.textContent = txt;
+        d.className = 'display';
+    }
+}
+
+function flashDisplay(text, colorClass = 'flash') {
+    const d = document.getElementById('display');
+    d.textContent = text;
+    d.className = 'display ' + colorClass;
+    setTimeout(() => {
+        d.className = 'display';
+        updateDisplay();
+    }, 700);
+}
+
+// ============ AÇÕES ============
+function addItem(text) {
+    if (!audioActivated) {
+        document.getElementById('soundActivator').style.display = 'block';
+        flashDisplay('🔊 Toque em ATIVAR SOM primeiro', 'flash');
+        return;
+    }
+
+    phrase.push(text);
+    updateDisplay();
+    flashDisplay('✅ ' + text, 'flash');
+
+    const lower = text.toLowerCase();
+    if (lower.includes('bravo') || lower.includes('raiva') || lower.includes('nervoso')) {
+        setTimeout(() => {
+            flashDisplay('🧘 Respire fundo... 1... 2... 3...', 'flash');
+            speak('Respire fundo. Um, dois, três.');
+        }, 800);
+    } else {
+        speak(text);
+    }
+}
+
+function addWord(word) {
+    if (!audioActivated) {
+        document.getElementById('soundActivator').style.display = 'block';
+        flashDisplay('🔊 Toque em ATIVAR SOM primeiro', 'flash');
+        return;
+    }
+
+    phrase.push(word);
+    updateDisplay();
+    flashDisplay('➕ ' + word, 'speak');
+    speak(word);
+}
+
+function speakAll() {
+    if (!audioActivated) {
+        document.getElementById('soundActivator').style.display = 'block';
+        flashDisplay('🔊 Toque em ATIVAR SOM primeiro', 'flash');
+        return;
+    }
+
+    if (!phrase.length) {
+        speak('Adicione frases primeiro');
+        flashDisplay('⚠️ Adicione frases primeiro', 'flash');
+        return;
+    }
+    const full = phrase.join('. ');
+    flashDisplay('🔊 ' + full, 'speak');
+    speak(full);
+}
+
+function undo() {
+    if (!audioActivated) {
+        document.getElementById('soundActivator').style.display = 'block';
+        return;
+    }
+
+    if (phrase.length) {
+        phrase.pop();
+        updateDisplay();
+        flashDisplay('↩️ Desfeito', 'flash');
+        speak('Desfeito');
+    }
+}
+
+function clearAll() {
+    if (!audioActivated) {
+        document.getElementById('soundActivator').style.display = 'block';
+        return;
+    }
+
+    const hadItems = phrase.length > 0;
+    phrase = [];
+    updateDisplay();
+    if (hadItems) {
+        flashDisplay('❌ Apaguei tudo', 'flash');
+        speak('Apaguei tudo');
+    } else {
+        flashDisplay('📭 Vazio', 'flash');
+        speak('Vazio');
+    }
+}
+
+function toggleMode() {
+    simpleMode = !simpleMode;
+    document.getElementById('modeBtn').textContent = simpleMode ? 'Modo: S' : 'Modo: N';
+
+    if (currentScreen === 'main') showMain();
+    else if (currentScreen === 'comunicar') showComunicar();
+    else showCategory(currentScreen);
+}
+
+// ============ CATEGORIAS ============
+const categories = {
+    quero: {
+        title: '💧 QUERO', 
+        color: '#2196F3',
+        items: [
+            ['💧 ÁGUA', 'Quero água'], ['🍽️ COMER', 'Quero comer'],
+            ['🚽 BANHEIRO', 'Quero banheiro'], ['😴 DORMIR', 'Quero dormir'],
+            ['🎮 BRINCAR', 'Quero brincar'], ['📺 TV', 'Quero ver TV'],
+            ['🎵 MÚSICA', 'Quero música'], ['🚪 SAIR', 'Quero sair'],
+            ['📱 TABLET', 'Quero tablet'], ['🛁 BANHO', 'Quero banho'],
+        ]
+    },
+    sinto: {
+        title: '😊 SINTO', 
+        color: '#FFC107',
+        items: [
+            ['😊 FELIZ', 'Estou feliz'], ['😢 TRISTE', 'Estou triste'],
+            ['😠 BRAVO', 'Estou bravo'], ['😰 ANSIOSO', 'Estou ansioso'],
+            ['🤒 MAL', 'Estou mal'], ['😴 CANSADO', 'Estou cansado'],
+            ['💔 DOR', 'Estou com dor'], ['😨 MEDO', 'Estou com medo'],
+            ['❤️ AMOR', 'Eu te amo'], ['😵 CONFUSO', 'Estou confuso'],
+        ]
+    },
+    preciso: {
+        title: '✅ PRECISO', 
+        color: '#4CAF50',
+        items: [
+            ['🆘 AJUDA', 'Preciso de ajuda'], ['🤗 ABRAÇO', 'Quero um abraço'],
+            ['🛑 PARAR', 'Para por favor'], ['⏳ ESPERAR', 'Espera um pouco'],
+            ['🔄 REPETIR', 'Pode repetir'], ['✅ SIM', 'Sim'],
+            ['❌ NÃO', 'Não'], ['👍 GOSTEI', 'Gostei'],
+            ['👎 NÃO GOSTEI', 'Não gostei'], ['🤷 NÃO SEI', 'Não sei'],
+        ]
+    },
+    comer: {
+        title: '🍽️ COMER', 
+        color: '#FF9800',
+        items: [
+            ['🍚 ARROZ', 'Quero arroz'], ['🍝 MACARRÃO', 'Quero macarrão'],
+            ['🍗 FRANGO', 'Quero frango'], ['🥩 CARNE', 'Quero carne'],
+            ['🐟 PEIXE', 'Quero peixe'], ['🥕 LEGUME', 'Quero legume'],
+            ['🥗 SALADA', 'Quero salada'], ['🍬 DOCE', 'Quero doce'],
+            ['🍪 BISCOITO', 'Quero biscoito'], ['🥛 LEITE', 'Quero leite'],
+            ['🧃 SUCO', 'Quero suco'], ['🥤 REFRI', 'Quero refrigerante'],
+        ]
+    },
+    pais: {
+        title: '👨‍👩‍👧 PAIS', 
+        color: '#E91E63',
+        items: [
+            ['👩 BANHO', 'Mãe, preciso do banheiro'], ['👩 ÁGUA', 'Mãe, quero água'],
+            ['👩 AJUDA', 'Mãe, me ajuda'], ['👩 AMOR', 'Mãe, te amo'],
+            ['👨 BANHO', 'Pai, preciso do banheiro'], ['👨 ÁGUA', 'Pai, quero água'],
+            ['👨 AJUDA', 'Pai, me ajuda'], ['👨 AMOR', 'Pai, te amo'],
+            ['👵 BANHO', 'Vovó, preciso do banheiro'], ['👵 ÁGUA', 'Vovó, quero água'],
+            ['👵 AMOR', 'Vovó, te amo'],
+        ]
+    },
+    familia: {
+        title: '👨‍👩‍👧‍👦 FAMÍLIA', 
+        color: '#9C27B0',
+        items: [
+            ['👩 MÃE', 'Mãe'], ['👨 PAI', 'Pai'],
+            ['👵 VOVÓ', 'Vovó'], ['👴 VOVÔ', 'Vovô'],
+            ['👧 IRMÃ', 'Irmã'], ['👦 IRMÃO', 'Irmão'],
+            ['👩‍🏫 PROF', 'Professora'], ['👨‍⚕️ MÉDICO', 'Médico'],
+            ['👦 AMIGO', 'Amigo'], ['👧 AMIGA', 'Amiga'],
+            ['🐕 CACHORRO', 'Cachorro'], ['🐈 GATO', 'Gato'],
+        ]
+    },
+    brincar: {
+        title: '🎮 BRINCAR', 
+        color: '#00BCD4',
+        items: [
+            ['⚽ BOLA', 'Quero bola'], ['🧸 URSO', 'Quero ursinho'],
+            ['🚗 CARRO', 'Quero carrinho'], ['✏️ DESENHAR', 'Quero desenhar'],
+            ['🎬 FILME', 'Quero filme'], ['🎵 MÚSICA', 'Quero música'],
+            ['🏃 PULAR', 'Quero pular'], ['🌳 PARQUE', 'Quero parque'],
+            ['🏊 NADAR', 'Quero nadar'], ['🚲 BIKE', 'Quero bicicleta'],
+            ['📖 LIVRO', 'Quero livro'], ['🧩 QUEBRA', 'Quero quebra-cabeça'],
+        ]
+    },
+    escola: {
+        title: '🏫 ESCOLA', 
+        color: '#3F51B5',
+        items: [
+            ['🏫 ESCOLA', 'Quero ir para escola'], ['✏️ MATERIAL', 'Preciso de material'],
+            ['✏️ LÁPIS', 'Preciso de lápis'], ['📓 CADERNO', 'Preciso de caderno'],
+            ['📏 RÉGUA', 'Preciso de régua'], ['✂️ TESOURA', 'Preciso de tesoura'],
+            ['🎨 PINTAR', 'Quero pintar'], ['📖 LER', 'Quero ler'],
+            ['✍️ ESCREVER', 'Quero escrever'], ['🔢 MATEMÁTICA', 'Quero matemática'],
+            ['🔬 CIÊNCIAS', 'Quero ciências'], ['🎉 RECREIO', 'Quero recreio'],
+            ['🍎 MERENDA', 'Quero merenda'], ['❓ DÚVIDA', 'Tenho uma dúvida'],
+        ]
+    },
+    sentidos: {
+        title: '👁️ SENTIDOS', 
+        color: '#795548',
+        items: [
+            ['👁️ VER', 'Quero ver'], ['👂 OUVIR', 'Estou ouvindo'],
+            ['👃 CHEIRAR', 'Estou cheirando'], ['👅 PROVAR', 'Quero provar'],
+            ['✋ TOCAR', 'Quero tocar'], ['🔊 BARULHO', 'Muito barulho'],
+            ['🤫 SILÊNCIO', 'Quero silêncio'], ['📢 ALTO', 'Está muito alto'],
+            ['💡 LUZ', 'Luz forte demais'], ['🌑 ESCURO', 'Está escuro'],
+            ['🥵 CALOR', 'Estou com calor'], ['🥶 FRIO', 'Estou com frio'],
+        ]
+    },
+    roupas: {
+        title: '👕 ROUPAS', 
+        color: '#607D8B',
+        items: [
+            ['👕 CAMISETA', 'Quero camiseta'], ['👖 CALÇA', 'Quero calça'],
+            ['🩳 SHORTS', 'Quero shorts'], ['👗 VESTIDO', 'Quero vestido'],
+            ['🧦 MEIAS', 'Quero meias'], ['👟 TÊNIS', 'Quero tênis'],
+            ['🩴 CHINELO', 'Quero chinelo'], ['🧥 CASACO', 'Quero casaco'],
+            ['🎩 CHAPÉU', 'Quero chapéu'], ['🧤 LUVAS', 'Quero luvas'],
+            ['🧣 CACHECOL', 'Quero cachecol'], ['😴 PIJAMA', 'Quero pijama'],
+        ]
+    },
+};
+
+// ============ TELAS ============
+function showMain() {
+    currentScreen = 'main';
+    const c = document.getElementById('content');
+    const gridClass = simpleMode ? 'grid grid-simple' : 'grid';
+
+    let html = '<div class="' + gridClass + '">';
+
+    for (const [key, data] of Object.entries(categories)) {
+        html += `<button class="cat-btn" style="background:${data.color}" 
+                 onclick="showCategory('${key}')">${data.title}</button>`;
+    }
+
+    html += `<button class="cat-btn" style="background:#FF6F00" 
+             onclick="showComunicar()">💬 COMUNICAR</button>`;
+    html += '</div>';
+
+    html += `<div class="info-box">
+        💡 <b>Dica:</b> Use COMUNICAR para construir frases personalizadas palavra por palavra.<br>
+        🚨 Toque em <b>SOS</b> para emergências.
+    </div>`;
+
+    c.innerHTML = html;
+}
+
+function showCategory(cat) {
+    currentScreen = cat;
+    const data = categories[cat];
+    const c = document.getElementById('content');
+    const gridClass = simpleMode ? 'grid grid-simple' : 'grid';
+
+    let html = `<button class="back-btn" onclick="showMain()">⬅️ VOLTAR AO MENU</button>
+        <div class="category-header" style="background:${data.color}">${data.title}</div>
+        <div class="${gridClass}">`;
+
+    for (const [label, text] of data.items) {
+        html += `<button class="cat-btn" style="background:${data.color}" 
+                 onclick="addItem('${text.replace(/'/g, "\'")}')">${label}</button>`;
+    }
+
+    html += '</div>';
+    c.innerHTML = html;
+}
+
+function showComunicar() {
+    currentScreen = 'comunicar';
+    const c = document.getElementById('content');
+
+    const sections = [
+        {title: '👤 PRONOMES', color: '#2196F3', words: [
+            ['EU','Eu'], ['VOCÊ','Você'], ['ELE','Ele'], ['ELA','Ela'], ['NÓS','Nós'], ['ELES','Eles']
+        ]},
+        {title: '⚡ VERBOS', color: '#F44336', words: [
+            ['QUERO','quero'], ['PRECISO','preciso'], ['GOSTO','gosto'], 
+            ['ESTOU','estou'], ['VOU','vou'], ['TENHO','tenho'],
+            ['FAÇO','faço'], ['VEJO','vejo'], ['SINTO','sinto'], ['PEÇO','peço']
+        ]},
+        {title: '🎯 OBJETOS', color: '#00BCD4', words: [
+            ['ÁGUA','água'], ['COMIDA','comida'], ['BANHO','banho'], 
+            ['BRINCAR','brincar'], ['TV','TV'], ['MÚSICA','música'],
+            ['LIVRO','livro'], ['BOLA','bola'], ['SAIR','sair'], ['TABLET','tablet']
+        ]},
+        {title: '👥 PESSOAS', color: '#E91E63', words: [
+            ['MÃE','mãe'], ['PAI','pai'], ['VOVÓ','vovó'], 
+            ['IRMÃ','irmã'], ['AMIGO','amigo'], ['PROF','professora']
+        ]},
+        {title: '📍 LUGARES', color: '#795548', words: [
+            ['CASA','casa'], ['ESCOLA','escola'], ['PARQUE','parque'], 
+            ['BANHEIRO','banheiro'], ['QUARTO','quarto'], ['RUA','rua']
+        ]},
+        {title: '😊 SENTIMENTOS', color: '#FF9800', words: [
+            ['FELIZ','feliz'], ['TRISTE','triste'], ['BRAVO','bravo'], 
+            ['CANSADO','cansado'], ['ANIMADO','animado'], ['CALMO','calmo']
+        ]},
+        {title: '🔗 CONECTIVOS', color: '#4CAF50', words: [
+            ['SIM','sim'], ['NÃO','não'], ['POR FAVOR','por favor'], 
+            ['OBRIGADO','obrigado'], ['MAIS','mais'], ['AGORA','agora']
+        ]},
+    ];
+
+    let html = `<button class="back-btn" onclick="showMain()">⬅️ VOLTAR AO MENU</button>
+        <div class="category-header" style="background:#FF6F00">💬 COMUNICAR - Construtor de Frases</div>`;
+
+    for (const sec of sections) {
+        html += `<div class="section-title">${sec.title}</div>
+            <div class="grid" style="grid-template-columns:repeat(3, 1fr)">`;
+        for (const [label, word] of sec.words) {
+            html += `<button class="word-btn" style="background:${sec.color}" 
+                     onclick="addWord('${word}')">${label}</button>`;
+        }
+        html += '</div>';
+    }
+
+    c.innerHTML = html;
+}
+
+// ============ INICIALIZAÇÃO ============
+window.onload = function() {
+    loadConfig();
+    document.getElementById('content').innerHTML = '';
+};
+</script>
+</body>
+</html>
